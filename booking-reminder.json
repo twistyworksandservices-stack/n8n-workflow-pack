@@ -1,0 +1,154 @@
+{
+  "name": "Booking reminder",
+  "active": false,
+  "nodes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "New booking webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "new-booking",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "replace-me-booking-webhook"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "name": "Set reminder time",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "duplicateItem": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a1",
+              "name": "name",
+              "value": "={{ $json.body.name }}",
+              "type": "string"
+            },
+            {
+              "id": "a2",
+              "name": "email",
+              "value": "={{ $json.body.email }}",
+              "type": "string"
+            },
+            {
+              "id": "a3",
+              "name": "service",
+              "value": "={{ $json.body.service }}",
+              "type": "string"
+            },
+            {
+              "id": "a4",
+              "name": "appointmentAt",
+              "value": "={{ $json.body.appointmentAt }}",
+              "type": "string"
+            },
+            {
+              "id": "a5",
+              "name": "reminderAt",
+              "value": "={{ DateTime.fromISO($json.body.appointmentAt).minus({ hours: 24 }).toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "Wait until reminder time",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "resume": "specificTime",
+        "dateTime": "={{ $json.reminderAt }}"
+      },
+      "webhookId": "replace-me-wait-resume"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "name": "Send reminder email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "notify@example.com",
+        "toEmail": "={{ $json.email }}",
+        "subject": "=Reminder: {{ $json.service }} tomorrow",
+        "emailFormat": "text",
+        "text": "=Hi {{ $json.name }},\\n\\nThis is a reminder of your {{ $json.service }} booking at {{ $json.appointmentAt }}.\\n\\nIf you need to change the time, reply to this email.\\n\\nThanks.",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_ME",
+          "name": "SMTP placeholder"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New booking webhook": {
+      "main": [
+        [
+          {
+            "node": "Set reminder time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set reminder time": {
+      "main": [
+        [
+          {
+            "node": "Wait until reminder time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait until reminder time": {
+      "main": [
+        [
+          {
+            "node": "Send reminder email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

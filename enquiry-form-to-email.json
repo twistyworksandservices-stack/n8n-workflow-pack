@@ -1,0 +1,94 @@
+{
+  "name": "Website enquiry form to email",
+  "active": false,
+  "nodes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Enquiry webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "enquiry-form",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "replace-me-enquiry-webhook"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Send enquiry email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "notify@example.com",
+        "toEmail": "hello@example.com",
+        "subject": "=New website enquiry from {{ $json.body.name || 'a visitor' }}",
+        "emailFormat": "text",
+        "text": "=Name: {{ $json.body.name }}\\nEmail: {{ $json.body.email }}\\nPhone: {{ $json.body.phone || 'not provided' }}\\n\\nMessage:\\n{{ $json.body.message }}",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_ME",
+          "name": "SMTP placeholder"
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Webhook response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, message: 'Thanks, we have your enquiry.' } }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Enquiry webhook": {
+      "main": [
+        [
+          {
+            "node": "Send enquiry email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send enquiry email": {
+      "main": [
+        [
+          {
+            "node": "Webhook response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,140 @@
+{
+  "name": "AI content-draft pipeline",
+  "active": false,
+  "nodes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000021",
+      "name": "Draft request webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "content-draft",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "replace-me-content-draft-webhook"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000022",
+      "name": "Request AI draft",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.example.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'replace-with-your-model', messages: [{ role: 'system', content: 'You write clear drafts in Australian English. Do not invent facts. Keep the tone practical.' }, { role: 'user', content: 'Write a ' + $json.body.format + ' for ' + $json.body.audience + '. Topic: ' + $json.body.topic + '. Tone: ' + $json.body.tone + '.' }] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "AI API key placeholder"
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000023",
+      "name": "Email draft for review",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "fromEmail": "notify@example.com",
+        "toEmail": "editor@example.com",
+        "subject": "=Draft for review: {{ $('Draft request webhook').item.json.body.topic }}",
+        "emailFormat": "text",
+        "text": "=Here is a draft for: {{ $('Draft request webhook').item.json.body.topic }}\\n\\n{{ $json.choices[0].message.content || $json.content || JSON.stringify($json, null, 2) }}\\n\\nThis draft has not been published. Please review it before use.",
+        "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "REPLACE_ME",
+          "name": "SMTP placeholder"
+        }
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000024",
+      "name": "Webhook response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, message: 'Draft generated and emailed for review.' } }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Draft request webhook": {
+      "main": [
+        [
+          {
+            "node": "Request AI draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request AI draft": {
+      "main": [
+        [
+          {
+            "node": "Email draft for review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email draft for review": {
+      "main": [
+        [
+          {
+            "node": "Webhook response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
